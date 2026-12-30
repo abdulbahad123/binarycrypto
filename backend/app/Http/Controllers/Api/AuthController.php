@@ -12,10 +12,29 @@ use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
+    public static function placeInBinaryTree(User $sponsor, string $preferredSide = 'left'): array
+    {
+        $side = $preferredSide === 'right' ? 'right' : 'left';
+        $curr = $sponsor;
+        $visited = [$curr->id => true];
+
+        while (true) {
+            $child = User::where('binary_parent_id', $curr->id)
+                ->where('binary_side', $side)
+                ->first();
+            if (!$child || isset($visited[$child->id])) {
+                return ['binary_parent_id' => $curr->id, 'binary_side' => $side];
+            }
+            $visited[$child->id] = true;
+            $curr = $child;
+        }
+    }
+
     public function register(Request $request)
     {
         $validated = $request->validate([
             'sponsor_id' => ['nullable', 'string', 'max:20'],
+            'side' => ['nullable', 'in:left,right'],
             'first_name' => ['required', 'string', 'max:80'],
             'last_name' => ['required', 'string', 'max:80'],
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
@@ -55,6 +74,19 @@ class AuthController extends Controller
 
             $walletAddr = '0x' . bin2hex(random_bytes(20));
 
+            $binaryParentId = null;
+            $binarySide = null;
+            if ($sponsor) {
+                $preferredSide = $validated['side'] ?? null;
+                if (!$preferredSide) {
+                    $hasLeft = User::where('binary_parent_id', $sponsor->id)->where('binary_side', 'left')->exists();
+                    $preferredSide = $hasLeft ? 'right' : 'left';
+                }
+                $placement = self::placeInBinaryTree($sponsor, $preferredSide);
+                $binaryParentId = $placement['binary_parent_id'];
+                $binarySide = $placement['binary_side'];
+            }
+
             $user = User::create([
                 'uid' => $uid,
                 'username' => $username,
@@ -65,6 +97,8 @@ class AuthController extends Controller
                 'password' => Hash::make($validated['password']),
                 'role' => 'user',
                 'sponsor_id' => $sponsor?->id,
+                'binary_parent_id' => $binaryParentId,
+                'binary_side' => $binarySide,
                 'wallet_address' => $walletAddr,
                 'status' => 'Inactive',
             ]);

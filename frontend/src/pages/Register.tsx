@@ -10,6 +10,7 @@ export const Register: React.FC = () => {
 
   const [form, setForm] = useState({
     sponsor_id: params.get('ref') || '1234567',
+    side: params.get('side') === 'right' ? 'right' : 'left',
     first_name: '',
     last_name: '',
     email: '',
@@ -70,15 +71,28 @@ export const Register: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="block text-xs text-slate-400 mb-1">Sponsor ID</label>
-            <input
-              type="text"
-              value={form.sponsor_id}
-              onChange={(e) => setForm({ ...form, sponsor_id: e.target.value })}
-              placeholder="1234567"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Sponsor ID</label>
+              <input
+                type="text"
+                value={form.sponsor_id}
+                onChange={(e) => setForm({ ...form, sponsor_id: e.target.value })}
+                placeholder="1234567"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">Binary Position</label>
+              <select
+                value={form.side}
+                onChange={(e) => setForm({ ...form, side: e.target.value as 'left' | 'right' })}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
+              >
+                <option value="left" className="bg-slate-900">Left Side</option>
+                <option value="right" className="bg-slate-900">Right Side</option>
+              </select>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
