@@ -183,14 +183,10 @@ class AdminController extends Controller
         return response()->json(['message' => "Withdrawal {$withdrawal->status}.", 'withdrawal' => $withdrawal]);
     }
 
-    public function triggerRoiDistribution(Request $request)
+    public static function distributeRoiForDate(?string $payoutDate = null): array
     {
-        $validated = $request->validate([
-            'payout_date' => ['nullable', 'date'],
-        ]);
-
-        $targetDate = !empty($validated['payout_date'])
-            ? \Carbon\Carbon::parse($validated['payout_date'])->setTime(12, 0, 0)
+        $targetDate = !empty($payoutDate)
+            ? \Carbon\Carbon::parse($payoutDate)->setTime(12, 0, 0)
             : now();
         $dateStr = $targetDate->toDateString();
 
@@ -243,9 +239,24 @@ class AdminController extends Controller
             }
         });
 
-        return response()->json([
+        return [
+            'date' => $dateStr,
+            'count' => $count,
+            'skipped' => $skipped,
+            'total_distributed' => round($totalDistributed, 2),
             'message' => "ROI Distributed for {$dateStr}: {$count} credited (Total " . round($totalDistributed, 2) . " USDT), {$skipped} already credited for this date.",
+        ];
+    }
+
+    public function triggerRoiDistribution(Request $request)
+    {
+        $validated = $request->validate([
+            'payout_date' => ['nullable', 'date'],
         ]);
+
+        $result = self::distributeRoiForDate($validated['payout_date'] ?? null);
+
+        return response()->json(['message' => $result['message'], 'result' => $result]);
     }
 
     public function tickets()

@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -49,3 +50,10 @@ Artisan::command('binary:sync', function () {
     }
     $this->info("Synced rank rewards for {$rewardCount} user(s).");
 })->purpose('Place any users with sponsor_id but missing binary_parent_id into the binary tree');
+
+Artisan::command('roi:distribute {--date= : Optional YYYY-MM-DD payout date}', function () {
+    $result = \App\Http\Controllers\Api\AdminController::distributeRoiForDate($this->option('date'));
+    $this->info($result['message']);
+})->purpose('Distribute package-wise daily ROI to all Active investments');
+
+Schedule::command('roi:distribute')->dailyAt('00:00');
