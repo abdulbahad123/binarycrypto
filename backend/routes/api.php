@@ -19,6 +19,16 @@ Route::post('/demo-login', [AuthController::class, 'demoLogin'])->middleware('th
 // Public NOWPayments IPN Webhook (HMAC-SHA512 verified)
 Route::post('/crypto/gateway/ipn', [CryptoGatewayController::class, 'ipnWebhook']);
 
+// Public uploaded proof/file streamer (works behind cPanel /api rewrite)
+Route::get('/storage/{path}', function (string $path) {
+    $base = realpath(storage_path('app/public'));
+    $target = $base ? realpath($base . DIRECTORY_SEPARATOR . $path) : false;
+    if (!$base || !$target || !str_starts_with($target, $base . DIRECTORY_SEPARATOR) || !is_file($target)) {
+        abort(404);
+    }
+    return response()->file($target);
+})->where('path', '.*');
+
 // Authenticated User Routes
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

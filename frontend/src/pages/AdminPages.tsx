@@ -280,7 +280,7 @@ export const AdminDeposits: React.FC = () => {
             </div>
             {String(proofItem.proof_path).toLowerCase().endsWith('.pdf') ? (
               <a
-                href={`/storage/${proofItem.proof_path}`}
+                href={`/api/storage/${proofItem.proof_path}`}
                 target="_blank"
                 rel="noreferrer"
                 className="teal-pill-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm"
@@ -290,7 +290,7 @@ export const AdminDeposits: React.FC = () => {
             ) : (
               <div className="rounded-2xl overflow-hidden border border-white/10 bg-black/40 max-h-[65vh] flex items-center justify-center">
                 <img
-                  src={`/storage/${proofItem.proof_path}`}
+                  src={`/api/storage/${proofItem.proof_path}`}
                   alt="Deposit proof"
                   className="max-h-[62vh] w-auto object-contain"
                 />
