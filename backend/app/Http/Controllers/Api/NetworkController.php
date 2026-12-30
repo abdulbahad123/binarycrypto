@@ -171,8 +171,10 @@ class NetworkController extends Controller
         $rankDefs = (is_array($savedRanks) && count($savedRanks) > 0) ? $savedRanks : self::defaultRanks();
 
         $nextAssigned = false;
-        $evaluated = collect($rankDefs)->map(function ($r) use ($totalPairs, &$nextAssigned) {
+        $evaluated = collect($rankDefs)->map(function ($r) use ($totalPairs, &$nextAssigned, $user) {
             $pairsReq = max(1, (int) ($r['pairs'] ?? 1));
+            $rewardAmt = (float) ($r['reward_amount'] ?? 0);
+            $rankName = (string) ($r['name'] ?? '');
             $achieved = $totalPairs >= $pairsReq;
             $isNext = !$achieved && !$nextAssigned;
             if ($isNext) {
@@ -180,10 +182,32 @@ class NetworkController extends Controller
             }
             $progress = $achieved ? 100 : min(99, (int) round(($totalPairs / $pairsReq) * 100));
 
+            if ($achieved && $user->status === 'Active' && $rewardAmt > 0) {
+                $alreadyRewarded = \App\Models\IncomeLog::where('user_id', $user->id)
+                    ->where('type', 'reward')
+                    ->where('remark', 'like', "%{$rankName} Royalty Reward%")
+                    ->exists();
+                if (!$alreadyRewarded) {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($user, $rewardAmt, $rankName, $pairsReq) {
+                        $locked = User::where('id', $user->id)->lockForUpdate()->first();
+                        if ($locked) {
+                            $locked->increment('reward_income', $rewardAmt);
+                            $locked->increment('main_wallet', $rewardAmt);
+                            \App\Models\IncomeLog::create([
+                                'user_id' => $locked->id,
+                                'type' => 'reward',
+                                'amount' => $rewardAmt,
+                                'remark' => "{$rankName} Royalty Reward ({$pairsReq} pairs achieved)",
+                            ]);
+                        }
+                    });
+                }
+            }
+
             return [
-                'name' => $r['name'],
+                'name' => $rankName,
                 'pairs_required' => $pairsReq,
-                'reward_amount' => (float) ($r['reward_amount'] ?? 0),
+                'reward_amount' => $rewardAmt,
                 'progress' => $progress,
                 'achieved' => $achieved,
                 'is_next' => $isNext,

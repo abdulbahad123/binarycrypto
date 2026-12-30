@@ -28,4 +28,24 @@ Artisan::command('binary:sync', function () {
     }
 
     $this->info("Placed {$count} unplaced user(s) into the binary tree.");
+
+    // Also sync any achieved Rank Rewards for Active users
+    $savedRanks = json_decode((string) \App\Models\SystemSetting::getValue('rank_rewards_config', ''), true);
+    $ranks = (is_array($savedRanks) && count($savedRanks) > 0)
+        ? $savedRanks
+        : \App\Http\Controllers\Api\NetworkController::defaultRanks();
+
+    $rewardCount = 0;
+    $activeUsers = \App\Models\User::where('role', '!=', 'admin')->where('status', 'Active')->get();
+    foreach ($activeUsers as $u) {
+        $req = Illuminate\Http\Request::create('/api/ranks', 'GET');
+        $req->setUserResolver(fn () => $u);
+        $before = (float) $u->reward_income;
+        app(\App\Http\Controllers\Api\NetworkController::class)->rankAchievement($req);
+        $u->refresh();
+        if ((float) $u->reward_income > $before) {
+            $rewardCount++;
+        }
+    }
+    $this->info("Synced rank rewards for {$rewardCount} user(s).");
 })->purpose('Place any users with sponsor_id but missing binary_parent_id into the binary tree');
