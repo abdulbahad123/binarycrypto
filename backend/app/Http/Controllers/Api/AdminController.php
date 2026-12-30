@@ -343,7 +343,67 @@ class AdminController extends Controller
         $ranks = array_values($validated['ranks']);
         SystemSetting::setValue('rank_rewards_config', json_encode($ranks));
 
-        return response()->json(['message' => 'Rank rewards settings saved!', 'ranks' => $ranks]);
+        // Immediately evaluate & credit any newly qualified Active users for updated ranks
+        $creditedUsers = 0;
+        DB::transaction(function () use ($ranks, &$creditedUsers) {
+            $all = User::select('id', 'binary_parent_id', 'binary_side', 'status')->get()->groupBy('binary_parent_id');
+            $countLegActive = function (int $rootId, string $side) use ($all): int {
+                $legRoot = ($all->get($rootId, collect()))->firstWhere('binary_side', $side);
+                if (!$legRoot) {
+                    return 0;
+                }
+                $queue = [$legRoot->id];
+                $visited = [$legRoot->id => true];
+                $active = $legRoot->status === 'Active' ? 1 : 0;
+                while (!empty($queue)) {
+                    $next = [];
+                    foreach ($queue as $pid) {
+                        foreach ($all->get($pid, collect()) as $child) {
+                            if (!isset($visited[$child->id])) {
+                                $visited[$child->id] = true;
+                                $next[] = $child->id;
+                                if ($child->status === 'Active') {
+                                    $active++;
+                                }
+                            }
+                        }
+                    }
+                    $queue = $next;
+                }
+                return $active;
+            };
+
+            $activeUsers = User::where('role', '!=', 'admin')->where('status', 'Active')->lockForUpdate()->get();
+            foreach ($activeUsers as $u) {
+                $pairs = min($countLegActive($u->id, 'left'), $countLegActive($u->id, 'right'));
+                foreach ($ranks as $rank) {
+                    $reqPairs = (int) ($rank['pairs'] ?? 0);
+                    $rewardAmt = (float) ($rank['reward_amount'] ?? 0);
+                    $rankName = (string) ($rank['name'] ?? '');
+                    if ($reqPairs > 0 && $rewardAmt > 0 && $pairs >= $reqPairs) {
+                        $exists = IncomeLog::where('user_id', $u->id)
+                            ->where('type', 'reward')
+                            ->where('remark', 'like', "%{$rankName} Royalty Reward%")
+                            ->exists();
+                        if (!$exists) {
+                            $u->increment('reward_income', $rewardAmt);
+                            $u->increment('main_wallet', $rewardAmt);
+                            IncomeLog::create([
+                                'user_id' => $u->id,
+                                'type' => 'reward',
+                                'amount' => $rewardAmt,
+                                'remark' => "{$rankName} Royalty Reward ({$reqPairs} pairs achieved)",
+                            ]);
+                            $creditedUsers++;
+                        }
+                    }
+                }
+            }
+        });
+
+        $suffix = $creditedUsers > 0 ? " ({$creditedUsers} rank reward(s) credited to qualified users!)" : '';
+
+        return response()->json(['message' => 'Rank rewards settings saved!' . $suffix, 'ranks' => $ranks]);
     }
 
     public function getEvents()

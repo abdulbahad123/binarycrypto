@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Register: React.FC = () => {
@@ -20,6 +20,8 @@ export const Register: React.FC = () => {
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   const rules = useMemo(
     () => [
@@ -132,23 +134,43 @@ export const Register: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-slate-400 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-              />
+              <div className="flex items-stretch rounded-xl bg-white/5 border border-white/10 focus-within:border-amber-400/80 overflow-hidden">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((s) => !s)}
+                  className="px-3 border-l border-white/10 text-amber-400 hover:bg-white/5 transition flex items-center justify-center"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPass ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1">Confirm Password</label>
-              <input
-                type="password"
-                required
-                value={form.password_confirmation}
-                onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
-              />
+              <div className="flex items-stretch rounded-xl bg-white/5 border border-white/10 focus-within:border-amber-400/80 overflow-hidden">
+                <input
+                  type={showConfirmPass ? 'text' : 'password'}
+                  required
+                  value={form.password_confirmation}
+                  onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })}
+                  className="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm text-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPass((s) => !s)}
+                  className="px-3 border-l border-white/10 text-amber-400 hover:bg-white/5 transition flex items-center justify-center"
+                  aria-label="Toggle confirm password visibility"
+                >
+                  {showConfirmPass ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
           </div>
 

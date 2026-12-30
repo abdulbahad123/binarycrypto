@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Calendar, Check, Coins, Play, Plus, Settings, Shield, Trash2, X } from 'lucide-react';
+import { Award, Calendar, Check, Coins, Eye, Play, Plus, Settings, Shield, Trash2, X } from 'lucide-react';
 import api from '../lib/api';
 import { Layout } from '../components/Layout';
 import { DataTable } from '../components/DataTable';
@@ -201,6 +201,7 @@ export const AdminUsers: React.FC = () => {
 
 export const AdminDeposits: React.FC = () => {
   const [deposits, setDeposits] = useState<any[]>([]);
+  const [proofItem, setProofItem] = useState<any>(null);
   const load = () => api.get('/admin/deposits').then((res) => setDeposits(res.data.deposits || []));
   useEffect(() => {
     load();
@@ -221,6 +222,21 @@ export const AdminDeposits: React.FC = () => {
             { header: 'TYPE', accessor: (d: any) => <span className="text-xs uppercase">{d.type}</span> },
             { header: 'AMOUNT', accessor: (d: any) => <span className="font-bold">{Number(d.amount_inr).toLocaleString()} USDT</span> },
             { header: 'TX HASH', accessor: (d: any) => <code className="text-[11px]">{d.tx_hash?.slice(0, 18)}...</code> },
+            {
+              header: 'PROOF',
+              accessor: (d: any) =>
+                d.proof_path ? (
+                  <button
+                    type="button"
+                    onClick={() => setProofItem(d)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#37d4c7]/15 border border-[#37d4c7]/35 text-[#37d4c7] text-xs font-bold hover:bg-[#37d4c7]/25 transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> View Proof
+                  </button>
+                ) : (
+                  <span className="text-xs text-slate-500">No proof</span>
+                ),
+            },
             { header: 'STATUS', accessor: (d: any) => <span className="text-xs font-bold">{d.status}</span> },
             {
               header: 'ACTION',
@@ -241,6 +257,48 @@ export const AdminDeposits: React.FC = () => {
           ]}
         />
       </div>
+
+      {proofItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="ultra-glass-card rounded-3xl max-w-xl w-full p-6 space-y-4 border border-[#37d4c7]/30">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-white">
+                  Payment Proof — {proofItem.user?.username}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {Number(proofItem.amount_inr).toLocaleString()} USDT • TX: {proofItem.tx_hash}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofItem(null)}
+                className="p-1.5 rounded-lg bg-white/5 text-slate-300 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {String(proofItem.proof_path).toLowerCase().endsWith('.pdf') ? (
+              <a
+                href={`/storage/${proofItem.proof_path}`}
+                target="_blank"
+                rel="noreferrer"
+                className="teal-pill-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm"
+              >
+                Open Uploaded PDF Proof
+              </a>
+            ) : (
+              <div className="rounded-2xl overflow-hidden border border-white/10 bg-black/40 max-h-[65vh] flex items-center justify-center">
+                <img
+                  src={`/storage/${proofItem.proof_path}`}
+                  alt="Deposit proof"
+                  className="max-h-[62vh] w-auto object-contain"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </Layout>
   );
 };
