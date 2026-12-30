@@ -263,11 +263,148 @@ class FinancialController extends Controller
                 }
             }
 
+            // Propagate Left/Right business & calculate real-time Binary Matching, Sponsor Matching & Rank Rewards
+            $savedRanks = json_decode((string) SystemSetting::getValue('rank_rewards_config', ''), true);
+            $rankDefs = (is_array($savedRanks) && count($savedRanks) > 0) ? $savedRanks : NetworkController::defaultRanks();
+
+            $countLegActive = function (int $rootId, string $side): int {
+                $legRoot = User::where('binary_parent_id', $rootId)->where('binary_side', $side)->first();
+                if (!$legRoot) {
+                    return 0;
+                }
+                $all = User::select('id', 'binary_parent_id', 'status')->get()->groupBy('binary_parent_id');
+                $queue = [$legRoot->id];
+                $visited = [$legRoot->id => true];
+                $active = $legRoot->status === 'Active' ? 1 : 0;
+                while (!empty($queue)) {
+                    $next = [];
+                    foreach ($queue as $pid) {
+                        foreach ($all->get($pid, collect()) as $child) {
+                            if (!isset($visited[$child->id])) {
+                                $visited[$child->id] = true;
+                                $next[] = $child->id;
+                                if ($child->status === 'Active') {
+                                    $active++;
+                                }
+                            }
+                        }
+                    }
+                    $queue = $next;
+                }
+                return $active;
+            };
+
+            $currNode = $beneficiary;
+            $visitedAncestors = [$beneficiary->id => true];
+            $depth = 0;
+
+            while ($currNode->binary_parent_id && $depth < 50) {
+                $parentId = (int) $currNode->binary_parent_id;
+                if (isset($visitedAncestors[$parentId])) {
+                    break;
+                }
+                $visitedAncestors[$parentId] = true;
+
+                $upline = User::where('id', $parentId)->lockForUpdate()->first();
+                if (!$upline) {
+                    break;
+                }
+
+                if ($currNode->binary_side === 'right') {
+                    $upline->increment('right_business', $amount);
+                } else {
+                    $upline->increment('left_business', $amount);
+                }
+                $upline->refresh();
+
+                if ($upline->status === 'Active') {
+                    // 1. Binary Matching Income (10% of newly matched Left/Right volume)
+                    $matchedTotal = min((float) $upline->left_business, (float) $upline->right_business);
+                    $alreadyMatchedVol = round((float) $upline->binary_income * 10, 2);
+                    $newMatchedVol = round(max(0, $matchedTotal - $alreadyMatchedVol), 2);
+
+                    if ($newMatchedVol > 0) {
+                        $rawBinary = round($newMatchedVol * 0.10, 2);
+                        $remCap = max(0, (float) $upline->capping_limit - (float) $upline->capping_earned);
+                        $creditedBinary = min($rawBinary, $remCap);
+
+                        if ($creditedBinary > 0) {
+                            $upline->increment('binary_income', $creditedBinary);
+                            $upline->increment('main_wallet', $creditedBinary);
+                            $upline->increment('capping_earned', $creditedBinary);
+
+                            IncomeLog::create([
+                                'user_id' => $upline->id,
+                                'source_user_id' => $beneficiary->id,
+                                'type' => 'binary',
+                                'amount' => $creditedBinary,
+                                'remark' => "Binary Matching Paid {$creditedBinary} USDT on {$newMatchedVol} USDT matched volume",
+                            ]);
+
+                            // 2. 20% Sponsor Matching Income to upline's direct sponsor
+                            if ($upline->sponsor_id) {
+                                $uplineSponsor = User::where('id', $upline->sponsor_id)->lockForUpdate()->first();
+                                if ($uplineSponsor && $uplineSponsor->status === 'Active') {
+                                    $rawSponsorMatch = round($creditedBinary * 0.20, 2);
+                                    $sponsorRemCap = max(0, (float) $uplineSponsor->capping_limit - (float) $uplineSponsor->capping_earned);
+                                    $creditedSponsorMatch = min($rawSponsorMatch, $sponsorRemCap);
+
+                                    if ($creditedSponsorMatch > 0) {
+                                        $uplineSponsor->increment('sponsor_matching_income', $creditedSponsorMatch);
+                                        $uplineSponsor->increment('main_wallet', $creditedSponsorMatch);
+                                        $uplineSponsor->increment('capping_earned', $creditedSponsorMatch);
+
+                                        IncomeLog::create([
+                                            'user_id' => $uplineSponsor->id,
+                                            'source_user_id' => $upline->id,
+                                            'type' => 'direct_binary',
+                                            'amount' => $creditedSponsorMatch,
+                                            'remark' => "20% Sponsor Matching Paid {$creditedSponsorMatch} USDT from {$upline->username}",
+                                        ]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Automatic Royalty Rank Reward check
+                    $leftActive = $countLegActive($upline->id, 'left');
+                    $rightActive = $countLegActive($upline->id, 'right');
+                    $uplinePairs = min($leftActive, $rightActive);
+
+                    foreach ($rankDefs as $rank) {
+                        $reqPairs = (int) ($rank['pairs'] ?? 0);
+                        $rewardAmt = (float) ($rank['reward_amount'] ?? 0);
+                        $rankName = (string) ($rank['name'] ?? '');
+                        if ($reqPairs > 0 && $rewardAmt > 0 && $uplinePairs >= $reqPairs) {
+                            $alreadyRewarded = IncomeLog::where('user_id', $upline->id)
+                                ->where('type', 'reward')
+                                ->where('remark', 'like', "%{$rankName} Royalty Reward%")
+                                ->exists();
+                            if (!$alreadyRewarded) {
+                                $upline->increment('reward_income', $rewardAmt);
+                                $upline->increment('main_wallet', $rewardAmt);
+                                IncomeLog::create([
+                                    'user_id' => $upline->id,
+                                    'source_user_id' => $beneficiary->id,
+                                    'type' => 'reward',
+                                    'amount' => $rewardAmt,
+                                    'remark' => "{$rankName} Royalty Reward ({$reqPairs} pairs achieved)",
+                                ]);
+                            }
+                        }
+                    }
+                }
+
+                $currNode = $upline;
+                $depth++;
+            }
+
             return $investment;
         });
 
         return response()->json([
-            'message' => "Topup of ₹{$amount} activated successfully!",
+            'message' => "Topup of {$amount} USDT activated successfully!",
             'investment' => $investment->load(['buyer:id,uid,username', 'beneficiary:id,uid,username']),
         ], 201);
     }

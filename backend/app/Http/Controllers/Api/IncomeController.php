@@ -66,8 +66,11 @@ class IncomeController extends Controller
 
         $roiTotal = round((float) $logs->where('type', 'roi')->sum('amount'), 2);
         $directTotal = round((float) $logs->where('type', 'direct')->sum('amount'), 2);
+        $binaryTotal = round((float) $logs->where('type', 'binary')->sum('amount'), 2);
+        $sponsorMatchingTotal = round((float) $logs->where('type', 'direct_binary')->sum('amount'), 2);
+        $rewardTotal = round((float) $logs->where('type', 'reward')->sum('amount'), 2);
         $bonanzaTotal = round((float) $logs->where('type', 'bonanza')->sum('amount'), 2);
-        $total = round($roiTotal + $directTotal + $bonanzaTotal, 2);
+        $total = round($directTotal + $binaryTotal + $sponsorMatchingTotal + $rewardTotal + $roiTotal + $bonanzaTotal, 2);
 
         $thisMonth = round((float) IncomeLog::where('user_id', $request->user()->id)
             ->whereMonth('created_at', now()->month)
@@ -80,9 +83,12 @@ class IncomeController extends Controller
             'summary' => [
                 'roi_total' => $roiTotal,
                 'direct_total' => $directTotal,
+                'binary_total' => $binaryTotal,
+                'sponsor_matching_total' => $sponsorMatchingTotal,
+                'reward_total' => $rewardTotal,
                 'bonanza_total' => $bonanzaTotal,
                 'grand_total' => $total,
-                'total_sources' => 3,
+                'total_sources' => 4,
                 'average_daily' => round($total / $daysCount, 2),
                 'this_month' => $thisMonth,
             ],
@@ -96,7 +102,7 @@ class IncomeController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $csv = "ID,Type,Amount (INR),Remark,Date\n";
+        $csv = "ID,Type,Amount (USDT),Remark,Date\n";
         foreach ($logs as $log) {
             $remark = str_replace('"', '""', $log->remark);
             $csv .= "{$log->id},{$log->type},{$log->amount},\"{$remark}\",{$log->created_at->toDateTimeString()}\n";
