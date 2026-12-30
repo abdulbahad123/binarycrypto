@@ -46,8 +46,19 @@ body {
     linear-gradient(135deg, rgb(15, 10, 30) 0%, rgb(26, 20, 51) 100%);
 }
 
+@keyframes cardSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  50%, 100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
 .ultra-glass-card,
 .glass-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(145deg, rgba(28, 21, 56, 0.92) 0%, rgba(19, 14, 38, 0.95) 100%);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
@@ -56,6 +67,23 @@ body {
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(20px);
   transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ultra-glass-card::before,
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(139, 92, 246, 0.08) 40%,
+    rgba(55, 212, 199, 0.09) 60%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: cardSweep 6.5s ease-in-out infinite;
 }
 
 .ultra-glass-card:hover {
