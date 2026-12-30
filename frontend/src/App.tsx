@@ -23,7 +23,9 @@ import { RankAchievement } from './pages/RankAchievement';
 import { SupportCenter } from './pages/SupportCenter';
 import {
   AdminDeposits,
+  AdminEvents,
   AdminOverview,
+  AdminRewards,
   AdminSettings,
   AdminTickets,
   AdminUsers,
@@ -106,6 +108,8 @@ export function App() {
           <Route path="/admin/deposits" element={<ProtectedRoute adminOnly><AdminDeposits /></ProtectedRoute>} />
           <Route path="/admin/withdrawals" element={<ProtectedRoute adminOnly><AdminWithdrawals /></ProtectedRoute>} />
           <Route path="/admin/tickets" element={<ProtectedRoute adminOnly><AdminTickets /></ProtectedRoute>} />
+          <Route path="/admin/rewards" element={<ProtectedRoute adminOnly><AdminRewards /></ProtectedRoute>} />
+          <Route path="/admin/events" element={<ProtectedRoute adminOnly><AdminEvents /></ProtectedRoute>} />
           <Route path="/admin/settings" element={<ProtectedRoute adminOnly><AdminSettings /></ProtectedRoute>} />
 
           <Route path="*" element={<HomeRedirect />} />

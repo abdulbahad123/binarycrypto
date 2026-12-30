@@ -323,6 +323,55 @@ class AdminController extends Controller
         return response()->json(['message' => 'System settings updated.', 'settings' => SystemSetting::pluck('value', 'key')]);
     }
 
+    public function getRewards()
+    {
+        $saved = json_decode((string) SystemSetting::getValue('rank_rewards_config', ''), true);
+        $ranks = (is_array($saved) && count($saved) > 0) ? $saved : NetworkController::defaultRanks();
+
+        return response()->json(['ranks' => array_values($ranks)]);
+    }
+
+    public function updateRewards(Request $request)
+    {
+        $validated = $request->validate([
+            'ranks' => ['required', 'array', 'min:1'],
+            'ranks.*.name' => ['required', 'string', 'max:80'],
+            'ranks.*.pairs' => ['required', 'integer', 'min:1'],
+            'ranks.*.reward_amount' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $ranks = array_values($validated['ranks']);
+        SystemSetting::setValue('rank_rewards_config', json_encode($ranks));
+
+        return response()->json(['message' => 'Rank rewards settings saved!', 'ranks' => $ranks]);
+    }
+
+    public function getEvents()
+    {
+        $saved = json_decode((string) SystemSetting::getValue('news_events_config', ''), true);
+        $events = (is_array($saved) && count($saved) > 0) ? $saved : NetworkController::defaultEvents();
+
+        return response()->json(['events' => array_values($events)]);
+    }
+
+    public function updateEvents(Request $request)
+    {
+        $validated = $request->validate([
+            'events' => ['required', 'array'],
+            'events.*.id' => ['required', 'integer'],
+            'events.*.title' => ['required', 'string', 'max:160'],
+            'events.*.date' => ['required', 'string', 'max:50'],
+            'events.*.location' => ['required', 'string', 'max:120'],
+            'events.*.category' => ['required', 'string', 'max:50'],
+            'events.*.summary' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $events = array_values($validated['events']);
+        SystemSetting::setValue('news_events_config', json_encode($events));
+
+        return response()->json(['message' => 'News & Events updated!', 'events' => $events]);
+    }
+
     public function genealogy(Request $request)
     {
         $search = trim((string) $request->query('search', ''));

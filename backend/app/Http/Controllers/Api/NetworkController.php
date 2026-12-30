@@ -104,18 +104,9 @@ class NetworkController extends Controller
         return response()->json(['members' => $collection->values()]);
     }
 
-    public function rankAchievement(Request $request)
+    public static function defaultRanks(): array
     {
-        $user = $request->user();
-        $leftMembers = $this->collectBinaryLeg($user->id, 'left');
-        $rightMembers = $this->collectBinaryLeg($user->id, 'right');
-
-        $leftUsers = count($leftMembers);
-        $rightUsers = count($rightMembers);
-        $totalPairs = min($leftUsers, $rightUsers);
-        $availablePairs = $totalPairs;
-
-        $rankDefs = [
+        return [
             ['name' => 'Rank 1',  'pairs' => 25,     'reward_amount' => 5000],
             ['name' => 'Rank 2',  'pairs' => 50,     'reward_amount' => 10000],
             ['name' => 'Rank 3',  'pairs' => 120,    'reward_amount' => 24000],
@@ -133,20 +124,66 @@ class NetworkController extends Controller
             ['name' => 'Rank 15', 'pairs' => 300000, 'reward_amount' => 60000000],
             ['name' => 'Rank 16', 'pairs' => 700000, 'reward_amount' => 140000000],
         ];
+    }
+
+    public static function defaultEvents(): array
+    {
+        return [
+            [
+                'id' => 1,
+                'title' => 'Global Binary Crypto Summit 2026',
+                'date' => 'Jan 18, 2027',
+                'location' => 'Dubai Marina Convention Center',
+                'category' => 'Summit',
+                'summary' => 'Meet top leaders, learn binary leg balancing strategies, and unlock exclusive Crown Rank bonuses.',
+            ],
+            [
+                'id' => 2,
+                'title' => 'Instant USDT (BEP20) Settlement Upgrade',
+                'date' => 'Dec 28, 2026',
+                'location' => 'Platform Update',
+                'category' => 'Release',
+                'summary' => 'Automated binary matching and sponsor matching payouts now settle in real time to your Main Wallet.',
+            ],
+            [
+                'id' => 3,
+                'title' => 'Q1 Leadership & Matching Bonus Booster',
+                'date' => 'Jan 05, 2027',
+                'location' => 'Online Webinar',
+                'category' => 'Webinar',
+                'summary' => 'Qualify with 25 active Left/Right pairs to earn an extra 5% Sponsor Matching reward.',
+            ],
+        ];
+    }
+
+    public function rankAchievement(Request $request)
+    {
+        $user = $request->user();
+        $leftMembers = $this->collectBinaryLeg($user->id, 'left');
+        $rightMembers = $this->collectBinaryLeg($user->id, 'right');
+
+        $leftUsers = count($leftMembers);
+        $rightUsers = count($rightMembers);
+        $totalPairs = min($leftUsers, $rightUsers);
+        $availablePairs = $totalPairs;
+
+        $savedRanks = json_decode((string) \App\Models\SystemSetting::getValue('rank_rewards_config', ''), true);
+        $rankDefs = (is_array($savedRanks) && count($savedRanks) > 0) ? $savedRanks : self::defaultRanks();
 
         $nextAssigned = false;
         $evaluated = collect($rankDefs)->map(function ($r) use ($totalPairs, &$nextAssigned) {
-            $achieved = $totalPairs >= $r['pairs'];
+            $pairsReq = max(1, (int) ($r['pairs'] ?? 1));
+            $achieved = $totalPairs >= $pairsReq;
             $isNext = !$achieved && !$nextAssigned;
             if ($isNext) {
                 $nextAssigned = true;
             }
-            $progress = $achieved ? 100 : min(99, (int) round(($totalPairs / $r['pairs']) * 100));
+            $progress = $achieved ? 100 : min(99, (int) round(($totalPairs / $pairsReq) * 100));
 
             return [
                 'name' => $r['name'],
-                'pairs_required' => $r['pairs'],
-                'reward_amount' => $r['reward_amount'],
+                'pairs_required' => $pairsReq,
+                'reward_amount' => (float) ($r['reward_amount'] ?? 0),
                 'progress' => $progress,
                 'achieved' => $achieved,
                 'is_next' => $isNext,
@@ -324,33 +361,11 @@ class NetworkController extends Controller
 
     public function events()
     {
+        $saved = json_decode((string) \App\Models\SystemSetting::getValue('news_events_config', ''), true);
+        $events = (is_array($saved) && count($saved) > 0) ? $saved : self::defaultEvents();
+
         return response()->json([
-            'events' => [
-                [
-                    'id' => 1,
-                    'title' => 'Global Binary Crypto Summit 2026',
-                    'date' => 'Jan 18, 2027',
-                    'location' => 'Dubai Marina Convention Center',
-                    'category' => 'Summit',
-                    'summary' => 'Meet top leaders, learn binary leg balancing strategies, and unlock exclusive Crown Rank bonuses.',
-                ],
-                [
-                    'id' => 2,
-                    'title' => 'Instant USDT (BEP20) Settlement Upgrade',
-                    'date' => 'Dec 28, 2026',
-                    'location' => 'Platform Update',
-                    'category' => 'Release',
-                    'summary' => 'Automated binary matching and sponsor matching payouts now settle in real time to your Main Wallet.',
-                ],
-                [
-                    'id' => 3,
-                    'title' => 'Q1 Leadership & Matching Bonus Booster',
-                    'date' => 'Jan 05, 2027',
-                    'location' => 'Online Webinar',
-                    'category' => 'Webinar',
-                    'summary' => 'Qualify with 25 active Left/Right pairs to earn an extra 5% Sponsor Matching reward.',
-                ],
-            ],
+            'events' => array_values($events),
         ]);
     }
 }

@@ -11,8 +11,8 @@ export const EventsPage: React.FC = () => {
     api.get('/events').then((res) => setEvents(res.data.events || []));
   }, []);
 
-  const newsItems = events.filter((e) => e.category === 'Release' || e.id === 1 || e.id === 2);
-  const upcomingEvents = events.filter((e) => e.category === 'Summit' || e.category === 'Webinar');
+  const newsItems = events.filter((e) => e.category === 'Release' || e.category === 'News');
+  const upcomingEvents = events.filter((e) => e.category !== 'Release' && e.category !== 'News');
 
   return (
     <Layout>

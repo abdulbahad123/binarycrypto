@@ -100,5 +100,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/tickets/{id}/status', [AdminController::class, 'updateTicketStatus']);
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::put('/settings', [AdminController::class, 'updateSettings']);
+        Route::get('/rewards', [AdminController::class, 'getRewards']);
+        Route::put('/rewards', [AdminController::class, 'updateRewards']);
+        Route::get('/events', [AdminController::class, 'getEvents']);
+        Route::put('/events', [AdminController::class, 'updateEvents']);
     });
 });

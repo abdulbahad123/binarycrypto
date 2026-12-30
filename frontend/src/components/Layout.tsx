@@ -50,6 +50,8 @@ export const Layout: React.FC<{ children: React.ReactNode; title?: string }> = (
         { id: 'admin-deposits', label: 'Fund Requests', icon: <Coins className="w-5 h-5" />, to: '/admin/deposits' },
         { id: 'admin-withdrawals', label: 'Withdrawals', icon: <ArrowDownToLine className="w-5 h-5" />, to: '/admin/withdrawals' },
         { id: 'admin-tickets', label: 'Support', icon: <Headphones className="w-5 h-5" />, to: '/admin/tickets' },
+        { id: 'admin-rewards', label: 'Rewards', icon: <Award className="w-5 h-5" />, to: '/admin/rewards' },
+        { id: 'admin-events', label: 'Events', icon: <Calendar className="w-5 h-5" />, to: '/admin/events' },
         { id: 'admin-settings', label: 'Settings', icon: <Shield className="w-5 h-5" />, to: '/admin/settings' },
       ];
     }

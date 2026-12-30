@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Coins, Play, Settings, Shield, X } from 'lucide-react';
+import { Award, Calendar, Check, Coins, Play, Plus, Settings, Shield, Trash2, X } from 'lucide-react';
 import api from '../lib/api';
 import { Layout } from '../components/Layout';
 import { DataTable } from '../components/DataTable';
@@ -599,6 +599,345 @@ export const AdminSettings: React.FC = () => {
         <button type="submit" className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">
           Save Settings
         </button>
+      </form>
+    </Layout>
+  );
+};
+
+export const AdminRewards: React.FC = () => {
+  const [ranks, setRanks] = useState<Array<{ name: string; pairs: number; reward_amount: number }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get('/admin/rewards')
+      .then((res) => setRanks(res.data.ranks || []))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const updateRow = (idx: number, field: 'name' | 'pairs' | 'reward_amount', value: string) => {
+    setRanks((prev) =>
+      prev.map((r, i) =>
+        i === idx
+          ? { ...r, [field]: field === 'name' ? value : Number(value || 0) }
+          : r
+      )
+    );
+  };
+
+  const addRank = () => {
+    const last = ranks[ranks.length - 1];
+    setRanks((prev) => [
+      ...prev,
+      {
+        name: `Rank ${prev.length + 1}`,
+        pairs: last ? last.pairs * 2 : 25,
+        reward_amount: last ? last.reward_amount * 2 : 5000,
+      },
+    ]);
+  };
+
+  const removeRank = (idx: number) => {
+    if (ranks.length <= 1) return;
+    setRanks((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      const { data } = await api.put('/admin/rewards', { ranks });
+      setRanks(data.ranks || ranks);
+      setMsg(data.message || 'Rank rewards settings saved!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Layout title="Admin: Rank Rewards Settings">
+      <form onSubmit={handleSave} className="space-y-5 animate-fade-up">
+        <div className="ultra-glass-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-[#37d4c7]/15 border border-[#37d4c7]/30 flex items-center justify-center text-[#37d4c7]">
+              <Award className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white">Rank Rewards Settings</h1>
+              <p className="text-xs text-slate-400">Configure Royalty Ranks, required Left/Right pairs, and USDT reward amounts</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={addRank}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/10 transition"
+            >
+              <Plus className="w-4 h-4" /> Add Rank
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="teal-pill-btn rounded-xl px-5 py-2.5 text-xs font-bold disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Rewards Settings'}
+            </button>
+          </div>
+        </div>
+
+        {msg && (
+          <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            {msg}
+          </div>
+        )}
+
+        <div className="ultra-glass-card rounded-3xl p-6 overflow-x-auto">
+          {loading ? (
+            <div className="py-12 text-center text-sm text-slate-400">Loading rank rewards...</div>
+          ) : (
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-[#37d4c7]">
+                  <th className="py-3 px-3">#</th>
+                  <th className="py-3 px-3">Rank Name</th>
+                  <th className="py-3 px-3">Pairs Required</th>
+                  <th className="py-3 px-3">Reward (USDT)</th>
+                  <th className="py-3 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {ranks.map((rank, idx) => (
+                  <tr key={idx} className="hover:bg-white/[0.02]">
+                    <td className="py-2.5 px-3 text-xs font-bold text-slate-400">{idx + 1}</td>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="text"
+                        required
+                        value={rank.name}
+                        onChange={(e) => updateRow(idx, 'name', e.target.value)}
+                        className="w-full min-w-[140px] rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="number"
+                        min={1}
+                        required
+                        value={rank.pairs}
+                        onChange={(e) => updateRow(idx, 'pairs', e.target.value)}
+                        className="w-full min-w-[120px] rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="number"
+                        min={0}
+                        required
+                        value={rank.reward_amount}
+                        onChange={(e) => updateRow(idx, 'reward_amount', e.target.value)}
+                        className="w-full min-w-[140px] rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-[#37d4c7] font-bold focus:outline-none focus:border-[#37d4c7]"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => removeRank(idx)}
+                        disabled={ranks.length <= 1}
+                        className="p-2 rounded-xl bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 disabled:opacity-30 transition"
+                        title="Remove rank"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </form>
+    </Layout>
+  );
+};
+
+export const AdminEvents: React.FC = () => {
+  const [events, setEvents] = useState<
+    Array<{ id: number; title: string; date: string; location: string; category: string; summary: string }>
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .get('/admin/events')
+      .then((res) => setEvents(res.data.events || []))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const updateItem = (idx: number, field: 'title' | 'date' | 'location' | 'category' | 'summary', value: string) => {
+    setEvents((prev) => prev.map((ev, i) => (i === idx ? { ...ev, [field]: value } : ev)));
+  };
+
+  const addItem = () => {
+    const nextId = events.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1;
+    setEvents((prev) => [
+      {
+        id: nextId,
+        title: 'New Announcement / Event',
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        location: 'Online Webinar',
+        category: 'Summit',
+        summary: 'Enter details about this update or upcoming event...',
+      },
+      ...prev,
+    ]);
+  };
+
+  const removeItem = (idx: number) => {
+    setEvents((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      const { data } = await api.put('/admin/events', { events });
+      setEvents(data.events || events);
+      setMsg(data.message || 'News & Events updated!');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Layout title="Admin: News & Events">
+      <form onSubmit={handleSave} className="space-y-5 animate-fade-up">
+        <div className="ultra-glass-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-300">
+              <Calendar className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white">News &amp; Events Management</h1>
+              <p className="text-xs text-slate-400">
+                Create, edit, or remove announcements (Latest News) and upcoming events visible to all users
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={addItem}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-200 hover:bg-white/10 transition"
+            >
+              <Plus className="w-4 h-4" /> Add News / Event
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="teal-pill-btn rounded-xl px-5 py-2.5 text-xs font-bold disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save News & Events'}
+            </button>
+          </div>
+        </div>
+
+        {msg && (
+          <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            {msg}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="ultra-glass-card rounded-3xl p-12 text-center text-sm text-slate-400">Loading events...</div>
+        ) : events.length === 0 ? (
+          <div className="ultra-glass-card rounded-3xl p-12 text-center text-sm text-slate-400">
+            No news or events yet. Click &quot;Add News / Event&quot; to create one.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {events.map((ev, idx) => (
+              <div key={ev.id} className="ultra-glass-card rounded-2xl p-5 space-y-4 border border-white/10">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-bold text-[#37d4c7]">Item #{idx + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(idx)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-slate-400 mb-1">Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={ev.title}
+                      onChange={(e) => updateItem(idx, 'title', e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Date</label>
+                    <input
+                      type="text"
+                      required
+                      value={ev.date}
+                      onChange={(e) => updateItem(idx, 'date', e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Section / Category</label>
+                    <select
+                      value={ev.category}
+                      onChange={(e) => updateItem(idx, 'category', e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                    >
+                      <option value="Release" className="bg-slate-900">Latest News (Release)</option>
+                      <option value="News" className="bg-slate-900">Latest News (Announcement)</option>
+                      <option value="Summit" className="bg-slate-900">Upcoming Event (Summit)</option>
+                      <option value="Webinar" className="bg-slate-900">Upcoming Event (Webinar)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Location / Label</label>
+                    <input
+                      type="text"
+                      required
+                      value={ev.location}
+                      onChange={(e) => updateItem(idx, 'location', e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-slate-400 mb-1">Summary / Description</label>
+                    <textarea
+                      rows={2}
+                      required
+                      value={ev.summary}
+                      onChange={(e) => updateItem(idx, 'summary', e.target.value)}
+                      className="w-full rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-[#37d4c7]"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </form>
     </Layout>
   );
