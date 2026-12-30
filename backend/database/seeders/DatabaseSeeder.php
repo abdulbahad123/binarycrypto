@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
             'withdrawal_fee_percent' => '5',
             'min_withdrawal_inr' => '10',
             'sandbox_auto_settle' => '1',
-            'announcement' => 'Welcome to Level4 Solutions: We don\'t just build apps, we lift your business to the next level. High-performance crypto & MLM solutions for a digital world.',
+            'announcement' => 'Welcome to Nooryak Network: We don\'t just build apps, we lift your business to the next level. High-performance crypto & MLM solutions for a digital world.',
             'company_usdt_address' => '0x4F8a91D3bC22E7812A0019c5D8eB77f10009A312',
             'company_btc_address' => 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
             'crypto_mode' => 'sandbox',

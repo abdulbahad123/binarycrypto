@@ -122,7 +122,7 @@ class FinancialController extends Controller
         });
 
         return response()->json([
-            'message' => "₹{$amount} transferred successfully!",
+            'message' => "{$amount} USDT transferred successfully!",
             'transfer' => $transfer->load(['fromUser:id,uid,username', 'toUser:id,uid,username']),
         ]);
     }
@@ -168,7 +168,7 @@ class FinancialController extends Controller
         });
 
         return response()->json([
-            'message' => "Converted ₹{$amount} from Fund Wallet to Main Wallet!",
+            'message' => "Converted {$amount} USDT from Fund Wallet to Main Wallet!",
             'transfer' => $transfer,
         ]);
     }

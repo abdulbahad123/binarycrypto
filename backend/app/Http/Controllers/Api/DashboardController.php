@@ -79,12 +79,15 @@ class DashboardController extends Controller
             ->where('is_connected', true)
             ->first();
 
+        $announcement = (string) SystemSetting::getValue(
+            'announcement',
+            "Welcome to Nooryak Network: We don't just build apps, we lift your business to the next level. High-performance crypto & MLM solutions for a digital world."
+        );
+        $announcement = str_replace('Level4 Solutions', 'Nooryak Network', $announcement);
+
         return response()->json([
             'user' => $user,
-            'announcement' => SystemSetting::getValue(
-                'announcement',
-                "Welcome to Binary Crypto Solutions: We don't just build apps, we lift your business to the next level. High-performance binary & crypto solutions for a digital world."
-            ),
+            'announcement' => $announcement,
             'income_analytics' => [
                 'total_revenue' => $totalRevenue,
                 'direct_income' => $directIncome,
