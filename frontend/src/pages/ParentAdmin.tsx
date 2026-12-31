@@ -15,6 +15,52 @@ interface EnquiryItem {
   created_at: string;
 }
 
+const getCategoryInfo = (source: string): { category: string; trigger: string; badgeClass: string } => {
+  const s = String(source || '').toLowerCase();
+  if (s.startsWith('newmlm')) {
+    return {
+      category: 'Crypto Level MLM',
+      trigger: s.includes('admin') ? 'Admin Panel' : s.includes('restricted') ? 'CRUD Popup' : 'User Panel',
+      badgeClass: 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200',
+    };
+  }
+  if (s.startsWith('mlm3.0') || s.startsWith('mlm3')) {
+    return {
+      category: 'Advanced MLM',
+      trigger: s.includes('admin') ? 'Admin Panel' : s.includes('restricted') ? 'CRUD Popup' : 'User Panel',
+      badgeClass: 'border-indigo-400/35 bg-indigo-500/15 text-indigo-200',
+    };
+  }
+  if (s.startsWith('hybridmlm')) {
+    return {
+      category: 'Hybrid MLM',
+      trigger: s.includes('admin') ? 'Admin Panel' : s.includes('restricted') ? 'CRUD Popup' : 'User Panel',
+      badgeClass: 'border-purple-400/35 bg-purple-500/15 text-purple-200',
+    };
+  }
+  if (s.startsWith('binary_mlm')) {
+    return {
+      category: 'Binary E-Commerce MLM',
+      trigger: s.includes('admin') ? 'Admin Panel' : s.includes('restricted') ? 'CRUD Popup' : 'User Panel',
+      badgeClass: 'border-amber-400/35 bg-amber-500/15 text-amber-200',
+    };
+  }
+  return {
+    category: 'Binary Crypto MLM',
+    trigger: s.includes('admin') ? 'Admin Panel' : s.includes('restricted') || s.includes('restriction') ? 'CRUD Popup' : 'User Panel',
+    badgeClass: 'border-pink-400/35 bg-pink-500/15 text-pink-200',
+  };
+};
+
+const CATEGORY_OPTIONS = [
+  'All Categories',
+  'Binary Crypto MLM',
+  'Crypto Level MLM',
+  'Hybrid MLM',
+  'Advanced MLM',
+  'Binary E-Commerce MLM',
+];
+
 export const ParentAdmin: React.FC = () => {
   const [token, setToken] = useState<string>(() => localStorage.getItem('parent_admin_token') || '');
   const [email, setEmail] = useState('');
@@ -26,6 +72,7 @@ export const ParentAdmin: React.FC = () => {
   const [stats, setStats] = useState({ total: 0, new: 0, contacted: 0, closed: 0 });
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All Categories');
 
   const fetchEnquiries = useCallback(async (tok: string) => {
     if (!tok) return;
@@ -89,13 +136,16 @@ export const ParentAdmin: React.FC = () => {
   };
 
   const filtered = enquiries.filter((item) => {
+    const info = getCategoryInfo(item.source);
+    if (categoryFilter !== 'All Categories' && info.category !== categoryFilter) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
       item.name.toLowerCase().includes(q) ||
       item.email.toLowerCase().includes(q) ||
       (item.phone || '').toLowerCase().includes(q) ||
-      item.message.toLowerCase().includes(q)
+      item.message.toLowerCase().includes(q) ||
+      info.category.toLowerCase().includes(q)
     );
   });
 
@@ -205,15 +255,26 @@ export const ParentAdmin: React.FC = () => {
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-bold text-white">Submitted Enquiries ({filtered.length})</h2>
-            <div className="relative w-full sm:w-64">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search name, email, phone..."
-                className="w-full rounded-xl border border-white/15 bg-black/40 pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:border-[#37d4c7] focus:outline-none"
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="rounded-xl border border-white/15 bg-[#0a0c14] px-3 py-2 text-xs font-semibold text-white focus:border-[#37d4c7] focus:outline-none"
+              >
+                {CATEGORY_OPTIONS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <div className="relative flex-1 sm:w-64">
+                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search name, email, phone..."
+                  className="w-full rounded-xl border border-white/15 bg-black/40 pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:border-[#37d4c7] focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -224,7 +285,7 @@ export const ParentAdmin: React.FC = () => {
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Name &amp; Contact</th>
                   <th className="px-4 py-3">Message</th>
-                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3 text-right">Action</th>
@@ -259,10 +320,18 @@ export const ParentAdmin: React.FC = () => {
                         )}
                       </td>
                       <td className="px-4 py-3 max-w-sm text-slate-200 whitespace-pre-wrap">{item.message}</td>
-                      <td className="px-4 py-3">
-                        <span className="rounded-full border border-purple-400/30 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-purple-200 whitespace-nowrap">
-                          {item.source.replace(/_/g, ' ')}
-                        </span>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {(() => {
+                          const info = getCategoryInfo(item.source);
+                          return (
+                            <div className="flex flex-col items-start gap-1">
+                              <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap ${info.badgeClass}`}>
+                                {info.category}
+                              </span>
+                              <span className="text-[10px] text-slate-400 pl-1">{info.trigger}</span>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="px-4 py-3">
                         <select
