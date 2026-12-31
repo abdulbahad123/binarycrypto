@@ -79,81 +79,110 @@ export const ZoomableTreeCanvas: React.FC<ZoomableTreeCanvasProps> = ({
     viewportRef.current.scrollTop = dragState.current.scrollTop - dy;
   };
 
+  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    setZoom((z) => Math.max(0.2, Math.min(2, Number((z + delta).toFixed(2)))));
+  };
+
   const stopDrag = () => setIsDragging(false);
 
   return (
     <div
       className={
         isFullscreen
-          ? 'fixed inset-4 z-50 flex flex-col rounded-2xl border border-white/15 bg-[#090B14] p-4 shadow-2xl'
+          ? 'fixed inset-0 z-[9999] flex flex-col bg-[#090B14] p-2 shadow-2xl'
           : 'rounded-2xl border border-white/10 bg-[#0C0F1A]/90 p-4 sm:p-5 backdrop-blur-md'
       }
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          {title && <h3 className="text-base font-bold text-white">{title}</h3>}
-          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+      {isFullscreen ? (
+        <div className="fixed right-4 top-4 z-[10000] flex items-center gap-2">
+          <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-xs font-bold text-slate-200 backdrop-blur">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={handleFit}
+            className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-black/70 px-3 py-1.5 text-xs font-semibold text-cyan-300 backdrop-blur transition hover:bg-cyan-500/20"
+          >
+            <Scan className="h-3.5 w-3.5" /> Fit
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsFullscreen(false)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-black/70 px-3.5 py-1.5 text-xs font-bold text-amber-300 backdrop-blur transition hover:bg-amber-500/20"
+          >
+            <Minimize2 className="h-3.5 w-3.5" /> Exit Full Screen
+          </button>
         </div>
+      ) : (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            {title && <h3 className="text-base font-bold text-white">{title}</h3>}
+            {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {headerRight}
-          <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              title="Zoom Out"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
-            >
-              <ZoomOut className="h-4 w-4" />
-            </button>
-            <span className="min-w-[48px] text-center text-xs font-bold text-slate-200">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              title="Zoom In"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
-            >
-              <ZoomIn className="h-4 w-4" />
-            </button>
-            <div className="mx-0.5 h-4 w-px bg-white/10" />
-            <button
-              type="button"
-              onClick={handleFit}
-              title="Fit Full Tree"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/15"
-            >
-              <Scan className="h-3.5 w-3.5" /> Fit
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              title="Reset 100%"
-              className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsFullscreen((f) => !f)}
-              title={isFullscreen ? 'Exit Full View' : 'Full View'}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/15"
-            >
-              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-              {isFullscreen ? 'Exit' : 'Full View'}
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {headerRight}
+            <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                title="Zoom Out"
+                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </button>
+              <span className="min-w-[48px] text-center text-xs font-bold text-slate-200">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                title="Zoom In"
+                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+              <div className="mx-0.5 h-4 w-px bg-white/10" />
+              <button
+                type="button"
+                onClick={handleFit}
+                title="Fit Full Tree"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/15"
+              >
+                <Scan className="h-3.5 w-3.5" /> Fit
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                title="Reset 100%"
+                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFullscreen(true)}
+                title="Full View"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/15"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                Full View
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       <div
         ref={viewportRef}
+        onWheel={onWheel}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={stopDrag}
         onMouseLeave={stopDrag}
-        style={{ minHeight: isFullscreen ? 'calc(100vh - 130px)' : `${minHeight}px` }}
+        style={{ minHeight: isFullscreen ? 'calc(100vh - 16px)' : `${minHeight}px`, height: isFullscreen ? 'calc(100vh - 16px)' : undefined }}
         className={`relative w-full overflow-auto rounded-xl border border-white/10 bg-black/25 p-4 ${
           isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
         }`}

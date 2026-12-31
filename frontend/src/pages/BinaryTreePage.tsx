@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Expand, Maximize2, Minimize2, RotateCcw, Shrink, User as UserIcon, ZoomIn, ZoomOut } from 'lucide-react';
+import { Expand, Maximize2, Minimize2, RotateCcw, Scan, Shrink, User as UserIcon, ZoomIn, ZoomOut } from 'lucide-react';
 import api from '../lib/api';
 import { Layout } from '../components/Layout';
 
@@ -11,6 +11,60 @@ export const BinaryTreePage: React.FC = () => {
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
   const [zoom, setZoom] = useState<number>(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
+
+  const handleFitTree = useCallback(() => {
+    const vp = viewportRef.current;
+    const ct = contentRef.current;
+    if (!vp || !ct) return;
+    const contentW = ct.scrollWidth || ct.offsetWidth;
+    const vpW = vp.clientWidth - 48;
+    if (contentW > 0 && vpW > 0) {
+      const fitted = Math.max(0.22, Math.min(1, Number((vpW / contentW).toFixed(2))));
+      setZoom(fitted);
+      setTimeout(() => {
+        if (vp) {
+          vp.scrollTo({ left: Math.max(0, (contentW * fitted - vp.clientWidth) / 2), top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!tree || loading) return;
+    const t = setTimeout(handleFitTree, 180);
+    return () => clearTimeout(t);
+  }, [tree, loading, isFullscreen, handleFitTree]);
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    setZoom((z) => Math.max(0.2, Math.min(2, Number((z + delta).toFixed(2)))));
+  };
+
+  const onMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    const vp = viewportRef.current;
+    if (!vp) return;
+    setIsDragging(true);
+    dragState.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: vp.scrollLeft,
+      scrollTop: vp.scrollTop,
+    };
+  };
+
+  const onMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDragging || !viewportRef.current) return;
+    viewportRef.current.scrollLeft = dragState.current.scrollLeft - (e.clientX - dragState.current.startX);
+    viewportRef.current.scrollTop = dragState.current.scrollTop - (e.clientY - dragState.current.startY);
+  };
+
+  const stopDrag = () => setIsDragging(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -117,76 +171,113 @@ export const BinaryTreePage: React.FC = () => {
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[9999] binary-aura-bg p-4 sm:p-6 flex flex-col gap-4 h-screen w-screen overflow-hidden'
+          ? 'fixed inset-0 z-[9999] binary-aura-bg p-2 flex flex-col h-screen w-screen overflow-hidden'
           : 'ultra-glass-card rounded-3xl p-6 sm:p-8 space-y-5 w-full'
       }
     >
-      <div className="text-center space-y-1 shrink-0">
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-purple-400">Genealogy Tree</h2>
-        <p className="text-sm text-slate-300">Navigate your network effortlessly</p>
-      </div>
+      {isFullscreen ? (
+        <div className="fixed right-4 top-4 z-[10000] flex items-center gap-2">
+          <span className="rounded-full border border-white/15 bg-black/75 px-3 py-1.5 text-xs font-bold text-slate-200 backdrop-blur">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={handleFitTree}
+            className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-black/75 px-3.5 py-1.5 text-xs font-bold text-cyan-300 backdrop-blur hover:bg-cyan-500/20 transition"
+          >
+            <Scan className="w-3.5 h-3.5" /> Fit
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsFullscreen(false)}
+            className="teal-pill-btn inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs"
+          >
+            <Shrink className="w-3.5 h-3.5" /> Exit Full Screen
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="text-center space-y-1 shrink-0">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-purple-400">Genealogy Tree</h2>
+            <p className="text-sm text-slate-300">Navigate your network effortlessly</p>
+          </div>
 
-      {/* Gradient Action Buttons + Full Screen Toggle */}
-      <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={handleExpandAll}
-          className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
-        >
-          <Maximize2 className="w-4 h-4" /> Expand
-        </button>
-        <button
-          type="button"
-          onClick={handleCollapseAll}
-          className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
-        >
-          <Minimize2 className="w-4 h-4" /> Collapse
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}
-          className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
-        >
-          <ZoomIn className="w-4 h-4" /> Zoom In
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.15).toFixed(2))))}
-          className="btn-gradient-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
-        >
-          <ZoomOut className="w-4 h-4" /> Zoom Out
-        </button>
-        <button
-          type="button"
-          onClick={() => setZoom(1)}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-white/10 transition"
-        >
-          <RotateCcw className="w-4 h-4" /> {Math.round(zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          onClick={() => setIsFullscreen((f) => !f)}
-          className="teal-pill-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
-        >
-          {isFullscreen ? <Shrink className="w-4 h-4" /> : <Expand className="w-4 h-4" />}
-          {isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-        </button>
-      </div>
+          {/* Gradient Action Buttons + Full Screen Toggle */}
+          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleExpandAll}
+              className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            >
+              <Maximize2 className="w-4 h-4" /> Expand
+            </button>
+            <button
+              type="button"
+              onClick={handleCollapseAll}
+              className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            >
+              <Minimize2 className="w-4 h-4" /> Collapse
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}
+              className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            >
+              <ZoomIn className="w-4 h-4" /> Zoom In
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.2, Number((z - 0.15).toFixed(2))))}
+              className="btn-gradient-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            >
+              <ZoomOut className="w-4 h-4" /> Zoom Out
+            </button>
+            <button
+              type="button"
+              onClick={handleFitTree}
+              className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-4 py-2.5 text-sm font-bold text-cyan-300 hover:bg-cyan-500/20 transition"
+            >
+              <Scan className="w-4 h-4" /> Fit
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom(1)}
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-white/10 transition"
+            >
+              <RotateCcw className="w-4 h-4" /> {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(true)}
+              className="teal-pill-btn inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
+            >
+              <Expand className="w-4 h-4" /> Full Screen
+            </button>
+          </div>
+        </>
+      )}
 
       <div
+        ref={viewportRef}
+        onWheel={handleWheel}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseUp={stopDrag}
+        onMouseLeave={stopDrag}
         className={`w-full overflow-auto rounded-2xl border border-white/10 bg-black/30 p-6 ${
-          isFullscreen ? 'flex-1 min-h-0' : 'min-h-[72vh]'
-        }`}
+          isFullscreen ? 'flex-1 h-full min-h-0' : 'min-h-[72vh]'
+        } ${isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
       >
         <div
+          ref={contentRef}
           style={{
             transform: `scale(${zoom})`,
-            transformOrigin: 'top center',
+            transformOrigin: 'top left',
             width: 'max-content',
             minWidth: '100%',
-            transition: 'transform 160ms ease-out',
+            transition: 'transform 140ms ease-out',
           }}
-          className="flex justify-center py-2"
+          className="flex justify-center py-4 px-4"
         >
           {loading ? (
             <div className="py-16 text-center text-sm text-slate-400">Loading genealogy tree...</div>

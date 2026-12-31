@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CryptoGatewayController;
 use App\Http\Controllers\Api\CryptoSandboxController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\EnquiryController;
 use App\Http\Controllers\Api\FinancialController;
 use App\Http\Controllers\Api\IncomeController;
 use App\Http\Controllers\Api\NetworkController;
@@ -18,6 +19,13 @@ Route::post('/demo-login', [AuthController::class, 'demoLogin'])->middleware('th
 
 // Public NOWPayments IPN Webhook (HMAC-SHA512 verified)
 Route::post('/crypto/gateway/ipn', [CryptoGatewayController::class, 'ipnWebhook']);
+
+// Public Enquiry Submission & Parent Admin Panel
+Route::post('/enquiries', [EnquiryController::class, 'store']);
+Route::post('/parent-admin/login', [EnquiryController::class, 'login'])->middleware('throttle:login');
+Route::get('/parent-admin/enquiries', [EnquiryController::class, 'index']);
+Route::patch('/parent-admin/enquiries/{id}/status', [EnquiryController::class, 'updateStatus']);
+Route::delete('/parent-admin/enquiries/{id}', [EnquiryController::class, 'destroy']);
 
 // Public uploaded proof/file streamer (works behind cPanel /api rewrite)
 Route::get('/storage/{path}', function (string $path) {
