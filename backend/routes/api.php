@@ -21,6 +21,12 @@ Route::post('/demo-login', [AuthController::class, 'demoLogin'])->middleware('th
 Route::post('/crypto/gateway/ipn', [CryptoGatewayController::class, 'ipnWebhook']);
 
 // Public Enquiry Submission & Parent Admin Panel
+Route::options('/enquiries', function () {
+    return response('', 204)
+        ->header('Access-Control-Allow-Origin', '*')
+        ->header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        ->header('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization');
+});
 Route::post('/enquiries', [EnquiryController::class, 'store']);
 Route::post('/parent-admin/login', [EnquiryController::class, 'login'])->middleware('throttle:login');
 Route::get('/parent-admin/enquiries', [EnquiryController::class, 'index']);

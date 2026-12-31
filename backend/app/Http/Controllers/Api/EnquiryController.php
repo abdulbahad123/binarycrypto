@@ -101,7 +101,10 @@ class EnquiryController extends Controller
         return response()->json([
             'message' => 'Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly.',
             'enquiry' => $enquiry,
-        ], 201);
+        ], 201)
+            ->header('Access-Control-Allow-Origin', '*')
+            ->header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            ->header('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization');
     }
 
     public function login(Request $request)
