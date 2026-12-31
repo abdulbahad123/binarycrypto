@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Expand, Maximize2, Minimize2, RotateCcw, Scan, Shrink, User as UserIcon, ZoomIn, ZoomOut } from 'lucide-react';
+import { Expand, Maximize2, Minimize2, RotateCcw, Scan, Shrink, ZoomIn, ZoomOut } from 'lucide-react';
 import api from '../lib/api';
 import { Layout } from '../components/Layout';
 
@@ -16,6 +16,24 @@ export const BinaryTreePage: React.FC = () => {
   const contentRef = useRef<HTMLDivElement>(null);
   const dragState = useRef({ startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 });
 
+  const collectAllIds = useCallback((node: any): number[] => {
+    if (!node) return [];
+    let ids = [node.id];
+    (node.children || []).forEach((c: any) => {
+      ids = ids.concat(collectAllIds(c));
+    });
+    return ids;
+  }, []);
+
+  const buildDefaultCollapsed = useCallback((root: any): Record<number, boolean> => {
+    const map: Record<number, boolean> = {};
+    if (!root) return map;
+    collectAllIds(root).forEach((id) => {
+      if (id !== root.id) map[id] = true;
+    });
+    return map;
+  }, [collectAllIds]);
+
   const handleFitTree = useCallback(() => {
     const vp = viewportRef.current;
     const ct = contentRef.current;
@@ -23,7 +41,7 @@ export const BinaryTreePage: React.FC = () => {
     const contentW = ct.scrollWidth || ct.offsetWidth;
     const vpW = vp.clientWidth - 48;
     if (contentW > 0 && vpW > 0) {
-      const fitted = Math.max(0.22, Math.min(1, Number((vpW / contentW).toFixed(2))));
+      const fitted = contentW <= vpW ? 1 : Math.max(0.22, Math.min(1, Number((vpW / contentW).toFixed(2))));
       setZoom(fitted);
       setTimeout(() => {
         if (vp) {
@@ -35,9 +53,9 @@ export const BinaryTreePage: React.FC = () => {
 
   useEffect(() => {
     if (!tree || loading) return;
-    const t = setTimeout(handleFitTree, 180);
+    const t = setTimeout(handleFitTree, 140);
     return () => clearTimeout(t);
-  }, [tree, loading, isFullscreen, handleFitTree]);
+  }, [tree, loading, isFullscreen, collapsed, handleFitTree]);
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -79,31 +97,20 @@ export const BinaryTreePage: React.FC = () => {
     api
       .get('/network/binary-tree')
       .then((res) => {
-        setTree(res.data.tree);
+        const root = res.data.tree;
+        setTree(root);
+        setCollapsed(buildDefaultCollapsed(root));
         setStats(res.data.stats || {});
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [buildDefaultCollapsed]);
 
   const toggleNode = (id: number) => setCollapsed((p) => ({ ...p, [id]: !p[id] }));
-
-  const collectAllIds = (node: any): number[] => {
-    if (!node) return [];
-    let ids = [node.id];
-    (node.children || []).forEach((c: any) => {
-      ids = ids.concat(collectAllIds(c));
-    });
-    return ids;
-  };
 
   const handleExpandAll = () => setCollapsed({});
   const handleCollapseAll = () => {
     if (!tree) return;
-    const map: Record<number, boolean> = {};
-    collectAllIds(tree).forEach((id) => {
-      if (id !== tree.id) map[id] = true;
-    });
-    setCollapsed(map);
+    setCollapsed(buildDefaultCollapsed(tree));
   };
 
   const renderNode = (node: any): React.ReactNode => {
@@ -116,32 +123,41 @@ export const BinaryTreePage: React.FC = () => {
       <div key={node.id} className="flex flex-col items-center">
         <div
           onClick={() => hasChildren && toggleNode(node.id)}
-          className={`w-[175px] rounded-2xl border border-white/15 bg-[#1b1434]/95 overflow-hidden shadow-xl transition-all ${
-            hasChildren ? 'cursor-pointer hover:-translate-y-0.5 hover:border-purple-400/50' : ''
+          className={`ultra-glass-card w-[148px] sm:w-[162px] rounded-[24px] overflow-hidden shadow-xl transition-transform duration-300 ${
+            hasChildren ? 'cursor-pointer hover:scale-105' : ''
           }`}
+          style={{ border: '2px solid rgba(212, 175, 55, 0.22)' }}
         >
-          {/* Pink-Coral Gradient Top Bar */}
-          <div className="btn-gradient-pink px-3 py-2 text-center text-xs font-extrabold tracking-wide text-white truncate">
+          {/* Exact Reference Header Gradient */}
+          <div
+            className={`px-3 py-2.5 text-center text-xs font-extrabold tracking-wide text-white truncate rounded-t-[20px] ${
+              isActive
+                ? 'bg-gradient-to-r from-[#752878] via-[#cd1a7e] to-[#fdaea1]'
+                : 'bg-gradient-to-r from-[#7c3aed] to-[#a855f7]'
+            }`}
+          >
             {node.username}
           </div>
 
-          <div className="px-3.5 py-3.5 flex flex-col items-center text-center">
+          <div className="px-3 py-4 flex flex-col items-center text-center">
             <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center mb-2.5 shadow-lg ${
-                isActive
-                  ? 'bg-gradient-to-br from-emerald-400 to-green-600 text-white shadow-emerald-500/30'
-                  : 'bg-gradient-to-br from-slate-500 to-slate-700 text-slate-200'
+              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden shadow-lg mb-2.5 ${
+                isActive ? 'border-2 border-[#D4AF37]' : 'border-2 border-[#7c3aed]'
               }`}
             >
-              <UserIcon className="w-6 h-6" />
+              <img
+                src={isActive ? '/images/active-node.png' : '/images/inactive-node.png'}
+                alt={isActive ? 'Active user' : 'Inactive user'}
+                className="w-full h-full object-cover"
+              />
             </div>
 
-            <div className="text-sm font-bold text-white truncate w-full">{node.username}</div>
+            <div className="text-xs sm:text-sm font-bold text-white truncate w-full">{node.username}</div>
             <span
-              className={`mt-2 inline-block px-3 py-0.5 rounded-full text-[11px] font-bold ${
+              className={`mt-2 inline-block px-3.5 py-0.5 rounded-full text-[11px] font-bold text-white ${
                 isActive
-                  ? 'bg-gradient-to-r from-amber-400 to-purple-500 text-white'
-                  : 'bg-white/10 text-slate-400'
+                  ? 'bg-gradient-to-r from-[#D4AF37] to-[#a855f7]'
+                  : 'bg-gradient-to-r from-[#7c3aed] to-[#a855f7]'
               }`}
             >
               {isRoot ? 'Active' : node.status || 'Active'}
@@ -272,10 +288,10 @@ export const BinaryTreePage: React.FC = () => {
           ref={contentRef}
           style={{
             transform: `scale(${zoom})`,
-            transformOrigin: 'top left',
+            transformOrigin: 'top center',
             width: 'max-content',
-            minWidth: '100%',
-            transition: 'transform 140ms ease-out',
+            margin: '0 auto',
+            transition: 'transform 160ms ease-out',
           }}
           className="flex justify-center py-4 px-4"
         >
