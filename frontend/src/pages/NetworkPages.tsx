@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Filter, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, Filter, RefreshCw, X } from 'lucide-react';
 import api from '../lib/api';
 import { Layout } from '../components/Layout';
 import { DataTable } from '../components/DataTable';
@@ -175,14 +175,22 @@ export const NetworkPage: React.FC<{ mode: 'direct' | 'team' | 'left' | 'right' 
         </div>
 
         {/* Users Table */}
-        <div className="glass-card rounded-2xl p-5 space-y-4">
-          <div className="border-b border-white/10 pb-3">
-            <h3 className="text-sm font-bold text-white">
-              {mode === 'direct' ? 'Direct Users' : 'Downline Users'}
-            </h3>
-            <p className="text-xs text-slate-400">
-              Total: {members.length} users | Showing {members.length} entries
-            </p>
+        <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+            <div>
+              <h3 className="text-base font-bold bg-gradient-to-r from-[#d946ef] via-[#ec4899] to-[#fda4af] bg-clip-text text-transparent">
+                {mode === 'direct' ? 'Direct Team Members' : 'Downline Team Members'}
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Total: <span className="text-white font-semibold">{members.length}</span> users | Showing <span className="text-white font-semibold">{members.length}</span> entries
+              </p>
+            </div>
+            <button
+              onClick={() => load()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Live Data
+            </button>
           </div>
 
           {loading ? (
@@ -191,46 +199,119 @@ export const NetworkPage: React.FC<{ mode: 'direct' | 'team' | 'left' | 'right' 
             <DataTable
               data={members}
               columns={[
-                { header: '#', accessor: (_r, idx) => <span className="text-slate-400">{idx + 1}</span> },
+                { header: '#', accessor: (_r, idx) => <span className="text-slate-400 font-medium">{idx + 1}</span> },
                 {
-                  header: 'User Info',
+                  header: 'USER INFO',
+                  searchValue: (r: any) => `${r.first_name || ''} ${r.last_name || ''} ${r.email || ''}`,
+                  accessor: (r: any) => {
+                    const initial = (r.first_name?.[0] || r.username?.[0] || 'U').toUpperCase();
+                    const fullName = `${r.first_name || ''} ${r.last_name || ''}`.trim() || r.username;
+                    return (
+                      <div className="flex flex-col items-start sm:items-center gap-1.5 min-w-[110px]">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#37d4c7] to-[#4f6ef7] flex items-center justify-center text-sm font-extrabold text-[#0b1021] shadow-md">
+                          {initial}
+                        </div>
+                        <div className="font-bold text-white text-[11px] uppercase tracking-wide text-left sm:text-center">
+                          {fullName}
+                        </div>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  header: 'USERNAME',
+                  searchValue: (r: any) => r.username || '',
                   accessor: (r: any) => (
-                    <div>
-                      <div className="font-semibold text-white">{r.first_name} {r.last_name}</div>
-                      <div className="text-[11px] text-slate-400">{r.email}</div>
-                    </div>
+                    <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#1f1a3d] border border-purple-400/25 font-mono text-[11px] font-semibold text-[#38bdf8] whitespace-nowrap">
+                      {r.username}
+                    </span>
                   ),
                 },
-                { header: 'Username', accessor: (r: any) => <span className="font-mono text-xs">{r.username}</span> },
-                { header: 'Mobile', accessor: (r: any) => <span className="text-xs text-slate-300">{r.mobile || 'N/A'}</span> },
+                {
+                  header: 'POSITION',
+                  searchValue: (r: any) => r.binary_side || '',
+                  accessor: (r: any) => {
+                    const side = String(r.binary_side || '').toLowerCase();
+                    const isLeft = side === 'left';
+                    const isRight = side === 'right';
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide border whitespace-nowrap ${
+                          isLeft
+                            ? 'bg-blue-500/15 text-blue-300 border-blue-400/30'
+                            : isRight
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                            : 'bg-slate-500/15 text-slate-300 border-white/10'
+                        }`}
+                      >
+                        {isLeft && <ArrowLeft className="w-3 h-3" />}
+                        {isRight && <ArrowRight className="w-3 h-3" />}
+                        {side ? side.toUpperCase() : '—'}
+                      </span>
+                    );
+                  },
+                },
                 ...(mode === 'team'
-                  ? [{ header: 'Level', accessor: (r: any) => <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-[#4f6ef7] text-xs font-bold">L{r.level}</span> }]
+                  ? [{ header: 'LEVEL', accessor: (r: any) => <span className="px-2 py-0.5 rounded-md bg-blue-500/20 text-[#4f6ef7] text-xs font-bold">L{r.level}</span> }]
                   : []),
-                { header: 'Join Date', accessor: (r: any) => <span className="text-xs text-slate-300">{new Date(r.created_at).toLocaleDateString()}</span> },
                 {
-                  header: 'Activation Date',
+                  header: 'JOIN DATE',
+                  accessor: (r: any) => {
+                    if (!r.created_at) return <span className="text-slate-400">—</span>;
+                    const d = new Date(r.created_at);
+                    const dateStr = d.toISOString().slice(0, 10);
+                    const timeStr = d.toTimeString().slice(0, 5);
+                    return (
+                      <div className="whitespace-nowrap">
+                        <div className="font-bold text-white text-[11px]">{dateStr}</div>
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-slate-300 font-mono">{timeStr}</span>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  header: 'ACTIVATION DATE',
+                  accessor: (r: any) => {
+                    if (!r.activated_at) return <span className="text-xs text-slate-400 whitespace-nowrap">Not Activated</span>;
+                    const d = new Date(r.activated_at);
+                    const dateStr = d.toISOString().slice(0, 10);
+                    const timeStr = d.toTimeString().slice(0, 5);
+                    return (
+                      <div className="whitespace-nowrap">
+                        <div className="font-bold text-white text-[11px]">{dateStr}</div>
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-slate-300 font-mono">{timeStr}</span>
+                      </div>
+                    );
+                  },
+                },
+                {
+                  header: 'STATUS',
+                  searchValue: (r: any) => r.status || '',
+                  accessor: (r: any) => {
+                    const active = r.status === 'Active';
+                    return (
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide border whitespace-nowrap ${
+                          active
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                            : 'bg-rose-500/15 text-rose-300 border-rose-400/35'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                        {active ? 'ACTIVE' : 'INACTIVE'}
+                      </span>
+                    );
+                  },
+                },
+                {
+                  header: 'PACKAGE',
                   accessor: (r: any) => (
-                    <span className="text-xs text-slate-400">
-                      {r.activated_at ? new Date(r.activated_at).toLocaleDateString() : '—'}
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/35 text-[#37d4c7] font-bold text-[11px] whitespace-nowrap">
+                      <Briefcase className="w-3 h-3 text-amber-300" />
+                      {Number(r.package_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
                     </span>
                   ),
                 },
-                {
-                  header: 'Status',
-                  accessor: (r: any) => (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        r.status === 'Active'
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                          : 'bg-slate-500/20 text-slate-300 border-white/10'
-                      }`}
-                    >
-                      {r.status}
-                    </span>
-                  ),
-                },
-                { header: 'Package', accessor: (r: any) => <span className="font-semibold">{Number(r.package_value).toLocaleString()}</span> },
-                { header: 'Team Business', accessor: (r: any) => <span className="text-emerald-400 font-semibold">{Number(r.team_business || 0).toLocaleString()}</span> },
               ]}
             />
           )}

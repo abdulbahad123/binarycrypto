@@ -46,52 +46,69 @@ body {
     linear-gradient(135deg, rgb(15, 10, 30) 0%, rgb(26, 20, 51) 100%);
 }
 
-@keyframes cardSweep {
+@keyframes cardSweepHover {
   0% {
-    transform: translateX(-120%) skewX(-18deg);
+    left: -120%;
+    opacity: 0;
   }
-  50%, 100% {
-    transform: translateX(220%) skewX(-18deg);
+  20% {
+    opacity: 0.35;
+  }
+  100% {
+    left: 130%;
+    opacity: 0;
   }
 }
 
 .ultra-glass-card,
 .glass-card {
+  background: rgba(26, 20, 51, 0.95);
+  border: 2px solid transparent;
+  border-radius: 24px;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(145deg, rgba(28, 21, 56, 0.92) 0%, rgba(19, 14, 38, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    0 22px 50px -12px rgba(4, 3, 14, 0.72),
-    0 0 0 1px rgba(139, 92, 246, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  background-image: linear-gradient(rgba(26, 20, 51, 0.95), rgba(26, 20, 51, 0.95)),
+    linear-gradient(135deg, #75287848 0%, #cd1a7f36 50%, #fdada138 100%);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
   backdrop-filter: blur(20px);
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .ultra-glass-card::before,
 .glass-card::before {
   content: '';
   position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(139, 92, 246, 0.08) 40%,
-    rgba(55, 212, 199, 0.09) 60%,
-    transparent 100%
-  );
+  top: 0;
+  left: -120%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #752878 0%, #cd1a7e 50%, #fdaea1 100%);
+  opacity: 0;
   pointer-events: none;
-  animation: cardSweep 6.5s ease-in-out infinite;
+  z-index: 0;
+  transition: left 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
 }
 
-.ultra-glass-card:hover {
-  border-color: rgba(55, 212, 199, 0.28);
+.ultra-glass-card > *,
+.glass-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ultra-glass-card:hover,
+.glass-card:hover {
+  background-image: linear-gradient(rgba(26, 20, 51, 0.95), rgba(26, 20, 51, 0.95)),
+    linear-gradient(135deg, #752878 0%, #cd1a7e 50%, #fdaea1 100%);
   box-shadow:
-    0 24px 55px -12px rgba(4, 3, 14, 0.8),
-    0 0 0 1px rgba(55, 212, 199, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    0 18px 48px rgba(117, 40, 120, 0.35),
+    0 0 28px rgba(205, 26, 126, 0.22);
+}
+
+.ultra-glass-card:hover::before,
+.glass-card:hover::before {
+  animation: cardSweepHover 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .btn-gradient-signin {
