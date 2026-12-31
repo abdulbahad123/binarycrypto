@@ -30,8 +30,8 @@ export const ZoomableTreeCanvas: React.FC<ZoomableTreeCanvasProps> = ({
     scrollTop: 0,
   });
 
-  const handleZoomIn = () => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))));
-  const handleZoomOut = () => setZoom((z) => Math.max(0.2, Number((z - 0.15).toFixed(2))));
+  const handleZoomIn = () => setZoom((z) => Math.min(2, Number((z + 0.08).toFixed(2))));
+  const handleZoomOut = () => setZoom((z) => Math.max(0.2, Number((z - 0.08).toFixed(2))));
   const handleReset = () => {
     setZoom(1);
     if (viewportRef.current) {
@@ -81,7 +81,7 @@ export const ZoomableTreeCanvas: React.FC<ZoomableTreeCanvasProps> = ({
 
   const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    const delta = e.deltaY < 0 ? 0.04 : -0.04;
     setZoom((z) => Math.max(0.2, Math.min(2, Number((z + delta).toFixed(2)))));
   };
 

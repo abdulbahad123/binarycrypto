@@ -77,12 +77,11 @@ body {
     rgba(253, 174, 161, 0.14) 100%
   );
   transform: translateX(-100%);
-  opacity: 0;
+  opacity: 1;
   pointer-events: none;
   z-index: 0;
-  transition:
-    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.85s ease;
+  will-change: transform;
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ultra-glass-card > *,
@@ -91,19 +90,9 @@ body {
   z-index: 1;
 }
 
-.ultra-glass-card:hover,
-.glass-card:hover {
-  background-image: linear-gradient(rgba(26, 20, 51, 0.95), rgba(26, 20, 51, 0.95)),
-    linear-gradient(135deg, rgba(117, 40, 120, 0.72) 0%, rgba(205, 26, 126, 0.62) 50%, rgba(253, 174, 161, 0.55) 100%);
-  box-shadow:
-    0 16px 44px rgba(117, 40, 120, 0.22),
-    0 0 24px rgba(205, 26, 126, 0.14);
-}
-
 .ultra-glass-card:hover::before,
 .glass-card:hover::before {
   transform: translateX(0%);
-  opacity: 1;
 }
 
 .btn-gradient-signin {

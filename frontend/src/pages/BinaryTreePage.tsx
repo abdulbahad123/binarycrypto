@@ -41,7 +41,7 @@ export const BinaryTreePage: React.FC = () => {
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    const delta = e.deltaY < 0 ? 0.04 : -0.04;
     setZoom((z) => Math.max(0.2, Math.min(2, Number((z + delta).toFixed(2)))));
   };
 
@@ -220,14 +220,14 @@ export const BinaryTreePage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(2, Number((z + 0.08).toFixed(2))))}
               className="btn-gradient-gold-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
             >
               <ZoomIn className="w-4 h-4" /> Zoom In
             </button>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.2, Number((z - 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.2, Number((z - 0.08).toFixed(2))))}
               className="btn-gradient-purple inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm"
             >
               <ZoomOut className="w-4 h-4" /> Zoom Out
