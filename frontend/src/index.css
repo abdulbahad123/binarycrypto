@@ -1,27 +1,21 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 :root {
   --bg-deep: #0f0a1e;
   --bg-mid: #1a1433;
-  --accent-teal: #37d4c7;
-  --accent-cyan: #14b8a6;
+  --card-bg: rgba(26, 20, 51, 0.95);
+  --gradient-gold: linear-gradient(135deg, #4e5cbc 0%, #38b6b8 50%, #71e6cb 100%);
+  --gradient-primary: linear-gradient(135deg, #752878 0%, #cd1a7e 50%, #fdaea1 100%);
+  --gradient-dark: linear-gradient(135deg, #0f0a1e 0%, #1a1433 100%);
+  --glow-gold: 0 0 30px rgba(55, 212, 212, 0.5);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.4);
+  --accent-teal: #38b6b8;
+  --accent-cyan: #71e6cb;
 }
 
 html {
   font-size: 16px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 17px;
-  }
-}
-
-@media (min-width: 1280px) {
-  html {
-    font-size: 18px;
-  }
 }
 
 * {
@@ -30,12 +24,21 @@ html {
 
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 1rem;
-  background: linear-gradient(135deg, rgb(15, 10, 30) 0%, rgb(26, 20, 51) 100%);
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  background: var(--gradient-dark);
   color: #ffffff;
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.text-gradient {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .binary-aura-bg {
@@ -48,51 +51,58 @@ body {
 
 .ultra-glass-card,
 .glass-card {
-  background: rgba(26, 20, 51, 0.95);
   border: 2px solid transparent;
   border-radius: 24px;
   position: relative;
   overflow: hidden;
-  transition:
-    border-color 0.8s ease,
-    box-shadow 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    background-image 0.8s ease;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-  background-image: linear-gradient(rgba(26, 20, 51, 0.95), rgba(26, 20, 51, 0.95)),
+  transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: rgba(0, 0, 0, 0.3) 0px 10px 40px;
+  background-image: linear-gradient(var(--card-bg), var(--card-bg)),
     linear-gradient(135deg, #75287848 0%, #cd1a7f36 50%, #fdada138 100%);
   background-origin: border-box;
   background-clip: padding-box, border-box;
-  backdrop-filter: blur(20px);
 }
 
 .ultra-glass-card::before,
 .glass-card::before {
-  content: '';
+  content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(117, 40, 120, 0.22) 0%,
-    rgba(205, 26, 126, 0.16) 50%,
-    rgba(253, 174, 161, 0.14) 100%
-  );
-  transform: translateX(-100%);
-  opacity: 1;
+  top: 0px;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(117, 40, 120, 0.2), rgba(205, 26, 126, 0.2), transparent);
+  transition: left 1s;
   pointer-events: none;
-  z-index: 0;
-  will-change: transform;
-  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ultra-glass-card > *,
-.glass-card > * {
-  position: relative;
   z-index: 1;
 }
 
 .ultra-glass-card:hover::before,
 .glass-card:hover::before {
-  transform: translateX(0%);
+  left: 100%;
+}
+
+.ultra-glass-card::after,
+.glass-card::after {
+  content: "";
+  position: absolute;
+  inset: 0px;
+  background: linear-gradient(135deg, transparent 0%, rgba(55, 188, 212, 0.08) 50%, transparent 100%);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.ultra-glass-card > *,
+.glass-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 768px) {
+  .ultra-glass-card,
+  .glass-card {
+    border-radius: 20px;
+  }
 }
 
 .btn-gradient-signin {
