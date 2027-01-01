@@ -27,20 +27,23 @@ export const DemoModals: React.FC = () => {
     location.pathname.startsWith('/parentadmin');
 
   // Show enquiry popup automatically 1 minute after entering User or Admin panel
+  const isLoggedIn = Boolean(user);
+  const userRole = user?.role || 'user';
+
   useEffect(() => {
-    if (!user || isAuthOrParentPage) return;
+    if (!isLoggedIn || isAuthOrParentPage) return;
     if (sessionStorage.getItem('enquiry_popup_shown') === '1') return;
 
     const timer = setTimeout(() => {
       sessionStorage.setItem('enquiry_popup_shown', '1');
-      setSource(user.role === 'admin' ? 'admin_panel' : 'user_panel');
+      setSource(userRole === 'admin' ? 'admin_panel' : 'user_panel');
       setSubmitted(false);
       setError('');
       setShowEnquiry(true);
     }, 60000);
 
     return () => clearTimeout(timer);
-  }, [user, isAuthOrParentPage]);
+  }, [isLoggedIn, isAuthOrParentPage, userRole]);
 
   // Listen for restricted CRUD attempts & manual enquiry triggers
   useEffect(() => {
